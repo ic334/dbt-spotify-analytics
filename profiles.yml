@@ -1,0 +1,12 @@
+# Local profile for dbt + DuckDB. No cloud warehouse or credentials required.
+# dbt reads this from the project folder (or copy it to ~/.dbt/profiles.yml).
+spotify_analytics:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: spotify.duckdb
+      threads: 4
+      extensions:
+        - httpfs   # lets DuckDB read the source CSV straight from a public URL
+        - parquet
