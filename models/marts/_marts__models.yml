@@ -1,0 +1,53 @@
+version: 2
+
+models:
+  - name: fct_tracks
+    description: >
+      Fact table at one row per track. Carries audio features, popularity, and
+      foreign keys to dim_artists and dim_genres. This is the table you query for
+      most analysis.
+    columns:
+      - name: track_id
+        description: Grain of the table. Primary key.
+        tests:
+          - unique
+          - not_null
+      - name: artist_key
+        description: Foreign key to dim_artists.
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_artists')
+              field: artist_key
+      - name: genre_key
+        description: Foreign key to dim_genres.
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_genres')
+              field: genre_key
+      - name: energy_tier
+        description: Derived bucket of the energy audio feature.
+        tests:
+          - accepted_values:
+              values: ['High', 'Medium', 'Low']
+
+  - name: dim_artists
+    description: One row per artist with aggregate catalog and audio-feature stats.
+    columns:
+      - name: artist_key
+        description: Surrogate key built from the artist name.
+        tests:
+          - unique
+          - not_null
+      - name: track_count
+        description: Distinct tracks attributed to the artist.
+
+  - name: dim_genres
+    description: One row per high-level genre bucket with aggregate stats.
+    columns:
+      - name: genre_key
+        description: Surrogate key built from the genre.
+        tests:
+          - unique
+          - not_null

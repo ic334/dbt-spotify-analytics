@@ -1,0 +1,33 @@
+version: 2
+
+models:
+  - name: stg_spotify__tracks
+    description: >
+      Cleaned, type-cast, and de-duplicated Spotify tracks (one row per track_id)
+      from the TidyTuesday Spotify Songs dataset. Read directly from a public URL
+      by DuckDB, so no manual data load is required.
+    columns:
+      - name: track_id
+        description: Spotify track identifier. Grain of this model.
+        tests:
+          - unique
+          - not_null
+      - name: artist_name
+        description: Primary track artist.
+        tests:
+          - not_null
+      - name: popularity
+        description: Spotify popularity score from 0 to 100.
+        tests:
+          - not_null
+      - name: genre
+        description: High-level playlist genre bucket.
+        tests:
+          - accepted_values:
+              values: ['pop', 'rap', 'rock', 'latin', 'r&b', 'edm']
+      - name: danceability
+        description: Audio feature from 0.0 to 1.0.
+      - name: energy
+        description: Audio feature from 0.0 to 1.0.
+      - name: valence
+        description: Musical positivity from 0.0 (sad) to 1.0 (happy).
