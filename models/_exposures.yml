@@ -1,0 +1,20 @@
+version: 2
+
+exposures:
+  - name: spotify_audio_dashboard
+    label: Spotify Audio Analytics Dashboard
+    type: dashboard
+    maturity: high
+    url: https://ic334.github.io/dbt-spotify-analytics/
+    description: >
+      Interactive dashboard visualizing genre audio profiles, popularity trends
+      by release year, energy distribution, and the top artists. Built from the
+      reporting models below, so it appears downstream of them in the lineage graph.
+    depends_on:
+      - ref('rpt_genre_profile')
+      - ref('rpt_artist_leaderboard')
+      - ref('rpt_popularity_by_year')
+      - ref('rpt_energy_by_genre')
+    owner:
+      name: Isaac Cervantes
+      email: ic334@cornell.edu

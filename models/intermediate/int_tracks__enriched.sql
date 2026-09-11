@@ -27,11 +27,9 @@ enriched as (
             when t.album_release_date is not null
             then extract(year from t.album_release_date)
         end                                                       as release_year,
-        case
-            when t.energy >= 0.66 then 'High'
-            when t.energy >= 0.33 then 'Medium'
-            else 'Low'
-        end                                                       as energy_tier
+        {{ audio_tier('t.energy') }}                              as energy_tier,
+        {{ audio_tier('t.danceability') }}                        as danceability_tier,
+        {{ audio_tier('t.valence') }}                             as valence_tier
     from tracks t
     left join labels l on t.genre = l.genre
 

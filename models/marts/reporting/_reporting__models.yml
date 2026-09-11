@@ -1,0 +1,30 @@
+version: 2
+
+models:
+  - name: rpt_genre_profile
+    description: Average audio features and popularity per genre. One row per genre.
+    columns:
+      - name: genre_label
+        tests: [unique, not_null]
+      - name: avg_popularity
+        tests: [not_null]
+
+  - name: rpt_artist_leaderboard
+    description: Top 25 artists by average popularity, limited to artists with 5+ tracks.
+    columns:
+      - name: artist_name
+        tests: [not_null]
+
+  - name: rpt_popularity_by_year
+    description: Track volume and average popularity/mood by album release year.
+    columns:
+      - name: release_year
+        tests: [unique, not_null]
+
+  - name: rpt_energy_by_genre
+    description: Track counts by genre and energy tier for a stacked distribution chart.
+    columns:
+      - name: energy_tier
+        tests:
+          - accepted_values:
+              values: ['High', 'Medium', 'Low']

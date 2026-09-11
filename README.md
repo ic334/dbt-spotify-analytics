@@ -69,6 +69,20 @@ dbt docs generate && dbt docs serve
 `profiles.yml` in the repo points dbt at a local DuckDB file (`spotify.duckdb`), so
 step 1 is the only setup.
 
+## Dashboard & lineage
+
+- **[Live dashboard](https://ic334.github.io/dbt-spotify-analytics/)** — genre audio profiles, popularity trends, energy distribution, and top artists, built from the reporting models.
+- **[dbt lineage graph (DAG)](https://ic334.github.io/dbt-spotify-analytics/dag/)** — the full model lineage from source through the dashboard exposure.
+
+Both are static and hosted on GitHub Pages out of `docs/`. To regenerate after changes:
+
+```bash
+./publish_docs.sh      # builds models, generates the DAG, refreshes dashboard data
+git add -A && git commit -m "refresh docs" && git push
+```
+
+Enable it once under **Settings → Pages → Source: Deploy from a branch → main → /docs**.
+
 ## Example question it answers
 
 `analyses/audio_features_by_genre.sql` — do "happier" (higher-valence) genres also tend
@@ -84,11 +98,17 @@ order by avg_popularity desc;
 
 ```
 models/
-  staging/       stg_spotify__tracks.sql        + tests/docs
+  staging/       stg_spotify__tracks.sql              + tests/docs
   intermediate/  int_tracks__enriched.sql
   marts/         dim_artists · dim_genres · fct_tracks + tests/docs
+    reporting/   rpt_genre_profile · rpt_artist_leaderboard ·
+                 rpt_popularity_by_year · rpt_energy_by_genre  (feed the dashboard)
+  _exposures.yml   dashboard exposure (shows downstream in the DAG)
+macros/          audio_tier.sql
 seeds/           seed_genre_labels.csv
 analyses/        audio_features_by_genre.sql
+docs/            published dashboard (index.html, data.js) + dag/  (GitHub Pages)
+publish_docs.sh  one command to rebuild the dashboard data + DAG
 ```
 
 ---

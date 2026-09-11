@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spotify Audio Analytics — Dashboard</title>
+<meta name="description" content="Findings from a dbt + DuckDB model of ~30k Spotify tracks: genre audio profiles, popularity trends, and top artists.">
+<style>
+  :root{--bg:#000;--panel:#0a0a0d;--line:#17181e;--text:#eaf0f7;--muted:#8b98a6;--accent:#5aa2ff;--accent2:#8a6bff}
+  *{box-sizing:border-box}
+  body{margin:0;background:#000;color:var(--text);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+  .wrap{max-width:1100px;margin:0 auto;padding:0 22px}
+  header{border-bottom:1px solid var(--line);padding:26px 0}
+  .eyebrow{color:var(--accent);font-weight:600;letter-spacing:.08em;text-transform:uppercase;font-size:12px}
+  h1{font-size:clamp(26px,4vw,38px);margin:8px 0 6px;letter-spacing:-.02em}
+  .sub{color:var(--muted);margin:0;max-width:680px}
+  .links{margin-top:14px;font-size:14px}
+  .links a{margin-right:18px}
+  .banner{background:#2a1e05;border:1px solid #6b5410;color:#f0d68a;border-radius:10px;
+    padding:10px 14px;margin:18px 0 0;font-size:13.5px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:26px 0 44px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 18px 8px}
+  .card.wide{grid-column:1 / -1}
+  .card h3{margin:0 0 2px;font-size:15px}
+  .card p{margin:0 0 10px;color:var(--muted);font-size:13px}
+  .card .cv{position:relative;height:300px}
+  @media(max-width:720px){.grid{grid-template-columns:1fr}.card .cv{height:260px}}
+  footer{border-top:1px solid var(--line);padding:26px 0;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="eyebrow">dbt + DuckDB · ~30,000 tracks</div>
+  <h1>Spotify Audio Analytics</h1>
+  <p class="sub">What the audio features say about genre, mood, and popularity. Modeled from raw data into a tested star schema with dbt, visualized here.</p>
+  <div class="links">
+    <a href="https://ic334.github.io">← Back to portfolio</a>
+    <a href="https://github.com/ic334/dbt-spotify-analytics" target="_blank" rel="noopener">Project on GitHub</a>
+    <a href="./dag/" target="_blank" rel="noopener">View the dbt lineage (DAG)</a>
+  </div>
+  <div id="banner" class="banner" style="display:none">
+    Showing placeholder sample data. Run <code>python dashboard/build_dashboard_data.py</code> after <code>dbt run</code> to populate with the full dataset.
+  </div>
+</div></header>
+
+<div class="wrap">
+  <div class="grid">
+    <div class="card"><h3>Average popularity by genre</h3><p>Which genres score highest on Spotify popularity.</p><div class="cv"><canvas id="c_pop"></canvas></div></div>
+    <div class="card"><h3>Audio profile by genre</h3><p>Danceability, energy, and valence (mood), 0 to 1.</p><div class="cv"><canvas id="c_feat"></canvas></div></div>
+    <div class="card wide"><h3>Popularity over release years</h3><p>Average track popularity by album release year.</p><div class="cv"><canvas id="c_year"></canvas></div></div>
+    <div class="card"><h3>Top artists by popularity</h3><p>Artists with 5+ tracks, ranked by average popularity.</p><div class="cv"><canvas id="c_artist"></canvas></div></div>
+    <div class="card"><h3>Energy distribution by genre</h3><p>Share of tracks in each energy tier.</p><div class="cv"><canvas id="c_energy"></canvas></div></div>
+  </div>
+</div>
+
+<footer><div class="wrap">Built by Isaac Cervantes · <a href="https://ic334.github.io">ic334.github.io</a> · data: TidyTuesday Spotify Songs</div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="./data.js"></script>
+<script>
+(function(){
+  var D = window.DASHBOARD_DATA || {};
+  if (D._sample) document.getElementById('banner').style.display = 'block';
+
+  Chart.defaults.color = '#8b98a6';
+  Chart.defaults.borderColor = '#17181e';
+  Chart.defaults.font.family = "-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif";
+
+  var GC = {Pop:'#5aa2ff','Hip-Hop / Rap':'#8a6bff',Rap:'#8a6bff',Rock:'#ff6b9d',Latin:'#ffa657','R&B':'#39d3c3',EDM:'#3fb950'};
+  var color = function(g){ return GC[g] || '#5aa2ff'; };
+  var noGrid = {grid:{display:false}};
+  var yGrid = {grid:{color:'#141a22'},ticks:{}};
+
+  var gp = (D.genre_profile||[]).slice().sort(function(a,b){return b.avg_popularity-a.avg_popularity;});
+
+  // 1. avg popularity by genre
+  new Chart(c_pop, {type:'bar',
+    data:{labels:gp.map(function(r){return r.genre_label;}),
+      datasets:[{data:gp.map(function(r){return r.avg_popularity;}),
+        backgroundColor:gp.map(function(r){return color(r.genre_label);}),borderRadius:6}]},
+    options:{plugins:{legend:{display:false}},scales:{x:noGrid,y:yGrid}}});
+
+  // 2. audio features grouped bar
+  new Chart(c_feat, {type:'bar',
+    data:{labels:gp.map(function(r){return r.genre_label;}),
+      datasets:[
+        {label:'Danceability',data:gp.map(function(r){return r.avg_danceability;}),backgroundColor:'#5aa2ff',borderRadius:4},
+        {label:'Energy',data:gp.map(function(r){return r.avg_energy;}),backgroundColor:'#8a6bff',borderRadius:4},
+        {label:'Valence',data:gp.map(function(r){return r.avg_valence;}),backgroundColor:'#3fb950',borderRadius:4}
+      ]},
+    options:{plugins:{legend:{position:'top'}},scales:{x:noGrid,y:Object.assign({min:0,max:1},yGrid)}}});
+
+  // 3. popularity by year
+  var py = (D.popularity_by_year||[]).slice().sort(function(a,b){return a.release_year-b.release_year;});
+  new Chart(c_year, {type:'line',
+    data:{labels:py.map(function(r){return r.release_year;}),
+      datasets:[{label:'Avg popularity',data:py.map(function(r){return r.avg_popularity;}),
+        borderColor:'#5aa2ff',backgroundColor:'rgba(90,162,255,.15)',fill:true,tension:.35,pointRadius:2}]},
+    options:{plugins:{legend:{display:false}},scales:{x:noGrid,y:yGrid}}});
+
+  // 4. top artists (horizontal)
+  var al = (D.artist_leaderboard||[]).slice(0,15);
+  new Chart(c_artist, {type:'bar',
+    data:{labels:al.map(function(r){return r.artist_name;}),
+      datasets:[{data:al.map(function(r){return r.avg_popularity;}),backgroundColor:'#8a6bff',borderRadius:5}]},
+    options:{indexAxis:'y',plugins:{legend:{display:false}},scales:{x:yGrid,y:Object.assign({ticks:{autoSkip:false,font:{size:11}}},noGrid)}}});
+
+  // 5. energy tiers stacked by genre
+  var eg = D.energy_by_genre||[];
+  var genres=[], tiers=['High','Medium','Low'], tierColor={High:'#3fb950',Medium:'#ffa657',Low:'#39506b'};
+  eg.forEach(function(r){ if(genres.indexOf(r.genre_label)<0) genres.push(r.genre_label); });
+  var ds = tiers.map(function(t){
+    return {label:t,backgroundColor:tierColor[t],data:genres.map(function(g){
+      var m=eg.find(function(r){return r.genre_label===g && r.energy_tier===t;}); return m?m.track_count:0;})};
+  });
+  new Chart(c_energy, {type:'bar',
+    data:{labels:genres,datasets:ds},
+    options:{plugins:{legend:{position:'top'}},responsive:true,
+      scales:{x:Object.assign({stacked:true},noGrid),y:Object.assign({stacked:true},yGrid)}}});
+})();
+</script>
+</body>
+</html>
