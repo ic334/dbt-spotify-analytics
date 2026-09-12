@@ -113,5 +113,6 @@ publish_docs.sh  one command to rebuild the dashboard data + DAG
 
 ---
 
-*Part of my portfolio. I came up through analytics engineering (dbt, Redshift, BigQuery)
-before moving into pre-sales at dbt Labs. More at [ic334.github.io](https://ic334.github.io).*
+*Part of my portfolio. I came up through analytics engineering (dbt, Redshift, BigQuery), then moved
+into pre-sales at dbt Labs and, most recently, CorralData, where I built AI-native workflow tooling.
+More at [ic334.github.io](https://ic334.github.io).*
